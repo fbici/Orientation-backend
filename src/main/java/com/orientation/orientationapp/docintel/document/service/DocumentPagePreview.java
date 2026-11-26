@@ -12,6 +12,7 @@ import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.rendering.ImageType;
+@lombok.extern.slf4j.Slf4j
 @Service @RequiredArgsConstructor
 public class DocumentPagePreview {
  private final DocumentService documents;
@@ -46,7 +47,13 @@ public class DocumentPagePreview {
    var out=new ByteArrayOutputStream();
    try {if(!ImageIO.write(image,"png",out))throw invalid();return out.toByteArray();}
    finally {image.flush();}
-  } catch(IOException ex){throw invalid();}
+  } catch(java.nio.file.NoSuchFileException ex){
+   log.warn("Source preview failed: SOURCE_FILE_MISSING");
+   throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Source file unavailable");
+  } catch(IOException ex){
+   log.warn("Source preview failed: SOURCE_READ_ERROR ({})",ex.getClass().getSimpleName());
+   throw invalid();
+  }
  }
  private void pixels(double w,double h) {if(!Double.isFinite(w*h) || w<1 || h<1 || w*h>16_000_000)throw invalid();}
  private ResponseStatusException invalid(){return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Source page cannot be rendered safely");}

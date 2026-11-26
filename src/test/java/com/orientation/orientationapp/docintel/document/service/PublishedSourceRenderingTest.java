@@ -11,6 +11,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class PublishedSourceRenderingTest {
  @TempDir Path directory;
+ @Test void missingSourceIsNotReportedAsAnInvalidPdf() {
+  var storage=mock(StorageService.class);
+  when(storage.load("missing.pdf")).thenReturn(directory.resolve("missing.pdf"));
+  var renderer=new DocumentPagePreview(mock(DocumentService.class),storage,mock(ResourceAccess.class));
+  var error=assertThrows(ResponseStatusException.class,
+    ()->renderer.renderSource("missing.pdf","checksum","application/pdf",1));
+  assertEquals(404,error.getStatusCode().value());
+  assertEquals("Source file unavailable",error.getReason());
+ }
  @Test void originalPdfPageRendersButInvalidPageAndChangedSourceAreRejected() throws Exception {
   Path file=directory.resolve("synthetic.pdf");
   try(var pdf=new PDDocument()){pdf.addPage(new PDPage());pdf.save(file.toFile());}

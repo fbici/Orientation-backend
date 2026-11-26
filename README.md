@@ -376,3 +376,8 @@ rendus pour limiter les pics mémoire. Aucune clé ni URL de stockage n’est ex
 La lecture requiert que le fichier source soit encore disponible dans le stockage.
 Tests isolés : refus hors périmètre, mauvaise version, archive, document supprimé,
 fichier de la version publiée et rendu PDF synthétique. Aucun guide réel modifié.
+
+
+### 26 novembre 2026 — diagnostic du lecteur de guides
+
+La recette Samsung 1.4.8 atteint le lecteur mais reçoit une erreur 422. La négociation HTTP côté mobile a été corrigée (Accept compatible PNG). Le backend distingue désormais un fichier source absent (404, journal SOURCE_FILE_MISSING) des erreurs de lecture/décodage (422, journal SOURCE_READ_ERROR et classe de l’exception uniquement). Aucun chemin, contenu ou secret n’est journalisé par ce diagnostic. Les 5 tests ciblés PublishedSourceRenderingTest et PublishedGuideReaderTest passent sous Java 21. La présence du fichier de production reste à confirmer ; ne pas considérer la lecture comme validée.
