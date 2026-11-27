@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 class PublishedSourceRenderingTest {
  @TempDir Path directory;
  @Test void missingSourceIsNotReportedAsAnInvalidPdf() {
-  var storage=mock(StorageService.class);
+  var storage=mock(StorageService.class,CALLS_REAL_METHODS);
   when(storage.load("missing.pdf")).thenReturn(directory.resolve("missing.pdf"));
   var renderer=new DocumentPagePreview(mock(DocumentService.class),storage,mock(ResourceAccess.class));
   var error=assertThrows(ResponseStatusException.class,
@@ -23,7 +23,7 @@ class PublishedSourceRenderingTest {
  @Test void originalPdfPageRendersButInvalidPageAndChangedSourceAreRejected() throws Exception {
   Path file=directory.resolve("synthetic.pdf");
   try(var pdf=new PDDocument()){pdf.addPage(new PDPage());pdf.save(file.toFile());}
-  var storage=mock(StorageService.class);when(storage.load("synthetic.pdf")).thenReturn(file);
+  var storage=mock(StorageService.class,CALLS_REAL_METHODS);when(storage.load("synthetic.pdf")).thenReturn(file);
   var renderer=new DocumentPagePreview(mock(DocumentService.class),storage,mock(ResourceAccess.class));
   String checksum=PersistenceService.digestBytes(Files.readAllBytes(file));
   byte[] png=renderer.renderSource("synthetic.pdf",checksum,"application/pdf",1);

@@ -25,9 +25,8 @@ public class DocumentPagePreview {
  public synchronized byte[] renderSource(String filename,String checksum,String mimeType,int number) {
   if(number<1 || number>200)throw invalid();
   try {
-   var path=storage.load(filename);
-   if(java.nio.file.Files.size(path)>10*1024*1024)throw invalid();
-   byte[] bytes=java.nio.file.Files.readAllBytes(path);
+   byte[] bytes=storage.readBytes(filename);
+   if(bytes.length>10*1024*1024)throw invalid();
    if(!PersistenceService.digestBytes(bytes).equals(checksum))throw new ResponseStatusException(HttpStatus.CONFLICT,"Stored source checksum differs");
    java.awt.image.BufferedImage image;
    if("application/pdf".equals(mimeType)) {

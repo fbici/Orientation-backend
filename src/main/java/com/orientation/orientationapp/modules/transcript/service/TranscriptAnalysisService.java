@@ -44,7 +44,7 @@ public class TranscriptAnalysisService {
         var t=accessService.get(transcriptId);write(t);
         var scale=scale(t,request.gradeScaleId());
         try {
-            var path=storage.load(t.getFileUrl());var bytes=Files.readAllBytes(path);
+            var bytes=storage.readBytes(t.getFileUrl());
             String mime=bytes.length>=5&&new String(bytes,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")
                     ?"application/pdf":bytes.length>2&&bytes[0]==(byte)0xff&&bytes[1]==(byte)0xd8?"image/jpeg":"image/png";
             var extraction=ocr.performOcr(new java.io.ByteArrayInputStream(bytes),mime);

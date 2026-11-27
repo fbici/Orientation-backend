@@ -34,7 +34,7 @@ public class DocumentProcessingPipeline {
   }
   try {
    progress(id,"OCR","Text extraction started");
-   byte[] content=java.nio.file.Files.readAllBytes(storage.load(source.getStoredFileName()));
+   byte[] content=storage.readBytes(source.getStoredFileName());
    if(!PersistenceService.digestBytes(content).equals(source.getChecksum()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Stored source checksum differs");
    var extracted=ocr.extract(content,source.getMimeType());result.setExtractedText(extracted.getRawText());
    result.addStep("OCR",extracted.getPageCount()+" page(s) extracted");

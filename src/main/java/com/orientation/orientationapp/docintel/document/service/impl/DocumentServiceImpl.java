@@ -117,7 +117,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional(readOnly = true)
     public byte[] download(UUID id) {
         Document document=getById(id);
-        try { return java.nio.file.Files.readAllBytes(storage.load(document.getStoredFileName())); }
+        try { return storage.readBytes(document.getStoredFileName()); }
         catch (java.io.IOException ex) { throw new com.orientation.orientationapp.exception.BusinessException("Stored document unavailable","STORAGE_ERROR"); }
     }
 

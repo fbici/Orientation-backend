@@ -23,6 +23,11 @@ public interface StorageService {
      */
     Path load(String filename);
 
+    /** Read content independently of the local staging filesystem. */
+    default byte[] readBytes(String filename) throws java.io.IOException {
+        return java.nio.file.Files.readAllBytes(load(filename));
+    }
+
     /**
      * Delete a file from storage
      *

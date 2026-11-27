@@ -14,7 +14,19 @@ import java.util.*;
 public class StorageServiceImpl implements StorageService {
     private final StorageConfig storageConfig;
     private Path uploadLocation;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private RemoteObjectStorage remote;
+    @Override public byte[] readBytes(String filename) throws IOException {
+        Path path=load(filename); // validate opaque reference before remote access
+        if(remote!=null)return remote.read(filename,storageConfig.getMaxSize());
+        if(Files.size(path)>storageConfig.getMaxSize())throw failure("Invalid file size");
+        return Files.readAllBytes(path);
+    }
+    @org.springframework.beans.factory.annotation.Value("${STORAGE_PROVIDER:local}")
+    private String provider="local";
     @PostConstruct public void init() {
+        if(!java.util.Set.of("local","s3").contains(provider) || (provider.equals("s3") && remote==null))
+            throw new IllegalStateException("Invalid storage provider configuration");
         try {
             Path configured=Path.of(storageConfig.getUploadDir()).toAbsolutePath().normalize();
             Files.createDirectories(configured);
@@ -59,6 +71,13 @@ public class StorageServiceImpl implements StorageService {
             try { Files.deleteIfExists(path); } catch(IOException cleanup) { ex.addSuppressed(cleanup); }
             throw failure("Cannot store file");
         }
+        if(remote!=null) {
+            try { remote.put(filename,path,file.getContentType()); }
+            finally {
+                try { Files.deleteIfExists(path); }
+                catch(IOException ex) { throw failure("Cannot remove staging file"); }
+            }
+        }
         if (TransactionSynchronizationManager.isSynchronizationActive())
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCompletion(int status) {
@@ -74,7 +93,9 @@ public class StorageServiceImpl implements StorageService {
         return path;
     }
     @Override public void delete(String filename) {
-        try { Files.deleteIfExists(load(filename)); } catch(IOException ex) { throw failure("Cannot remove stored file"); }
+        Path path=load(filename);
+        if(remote!=null)remote.delete(filename);
+        try { Files.deleteIfExists(path); } catch(IOException ex) { throw failure("Cannot remove stored file"); }
     }
-    @Override public boolean exists(String filename) { return Files.isRegularFile(load(filename),LinkOption.NOFOLLOW_LINKS); }
+    @Override public boolean exists(String filename) { Path path=load(filename);return remote!=null ? remote.exists(filename) : Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS); }
 }

@@ -381,3 +381,28 @@ fichier de la version publiée et rendu PDF synthétique. Aucun guide réel modi
 ### 26 novembre 2026 — diagnostic du lecteur de guides
 
 La recette Samsung 1.4.8 atteint le lecteur mais reçoit une erreur 422. La négociation HTTP côté mobile a été corrigée (Accept compatible PNG). Le backend distingue désormais un fichier source absent (404, journal SOURCE_FILE_MISSING) des erreurs de lecture/décodage (422, journal SOURCE_READ_ERROR et classe de l’exception uniquement). Aucun chemin, contenu ou secret n’est journalisé par ce diagnostic. Les 5 tests ciblés PublishedSourceRenderingTest et PublishedGuideReaderTest passent sous Java 21. La présence du fichier de production reste à confirmer ; ne pas considérer la lecture comme validée.
+
+
+### Stockage privé externe — préparation du 26 novembre 2026
+
+Le stockage S3 compatible est optionnel. Sans `STORAGE_PROVIDER`, le mode `local` conserve le fonctionnement de développement. Avec `STORAGE_PROVIDER=s3`, les nouveaux fichiers validés sont envoyés au bucket avant confirmation de leur enregistrement. Le fichier temporaire local est supprimé ; les lectures du guide, du document original et de l’OCR passent par le stockage privé avec une limite de taille. Le rollback SQL supprime l’objet nouvellement créé. Aucun secret ni URL publique de fichier n’est envoyé au mobile. Les contrôles d’accès existants restent appliqués avant lecture. Aucune migration SQL n’est nécessaire.
+
+Configuration Render à saisir seulement après création du bucket privé :
+
+| Variable | Configuration |
+| --- | --- |
+| `STORAGE_PROVIDER` | `s3` |
+| `STORAGE_S3_ENDPOINT` | Endpoint HTTPS S3 exact fourni par le service, sans nom de bucket |
+| `STORAGE_S3_REGION` | `auto` pour Cloudflare R2 ; région du fournisseur sinon |
+| `STORAGE_S3_BUCKET` | Nom du bucket privé |
+| `STORAGE_S3_ACCESS_KEY_ID` | Identifiant enregistré uniquement dans Render |
+| `STORAGE_S3_SECRET_ACCESS_KEY` | Secret enregistré uniquement dans Render |
+| `STORAGE_DIR` | Répertoire temporaire local inscriptible ; `/app/uploads` dans Docker |
+
+Pour Cloudflare R2 : créer un bucket **Standard**, laisser l’accès public désactivé (pas de r2.dev ni de domaine public), créer un jeton S3 **Object Read & Write** limité à ce bucket et enregistrer ses identifiants directement dans Render. Pas de secret dans Git, Flutter ou le chat. R2 possède un quota gratuit et facture les dépassements : vérifier les tarifs avant activation. Sources : https://developers.cloudflare.com/r2/pricing/ et https://developers.cloudflare.com/r2/examples/aws/aws-sdk-java/.
+
+La bascule ne récupère pas les fichiers précédemment perdus. Les références SQL et les empreintes des versions publiées doivent être conservées. Restaurer uniquement les octets originaux correspondant aux empreintes enregistrées, sous leurs clés originales, après contrôle ; ne pas remplacer un guide publié par un autre PDF sous la même référence. Les fichiers locaux encore présents doivent être transférés et vérifiés avant activation de S3. En mode S3, aucun repli silencieux vers le disque local n’est effectué. Le bucket doit conserver les objets sans règle d’expiration automatique. Si un versionnement est activé chez un autre fournisseur, prévoir explicitement l’effacement des anciennes versions pour la suppression des données personnelles.
+
+Activation et recette externe encore en attente : aucun compte cloud, bucket, jeton ou objet distant créé pendant ce travail. Après configuration : tester dépôt/lecture d’un document de test autorisé, redémarrer le service et vérifier la même empreinte puis la lecture du guide sur téléphone. Les appels SDK ont des délais bornés et les erreurs du fournisseur ne sont pas exposées. Un échec réseau après acceptation d’un envoi peut laisser un objet orphelin ; un inventaire de rapprochement sera nécessaire avant toute suppression d’objets non référencés.
+
+Validation locale : compilation Java 21 réussie ; 16 tests ciblés réussis (stockage local, stockage distant simulé, SDK S3 simulé, lecture PDF et autorisations du guide). Aucun test contre un bucket réel effectué.
